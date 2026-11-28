@@ -9,7 +9,7 @@
 //   - survives a UTF-8 encode -> decode round-trip byte-for-byte
 // Any failed check throws and nothing is written, so a bad entry can never
 // reach the gate as a silent invalid file.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ENTRY =
@@ -55,8 +55,12 @@ mkdirSync(outDir, { recursive: true });
 const outPath = join(outDir, "entry.txt");
 writeFileSync(outPath, ENTRY, "utf8");
 
-// Verify what actually landed on disk matches the validated entry exactly.
-const written = Buffer.from(ENTRY, "utf8");
-if (Buffer.byteLength(ENTRY, "utf8") !== written.length) {
-  fail("written byte length does not match the entry");
+// Verify what actually landed on disk matches the validated entry exactly:
+// read the file back and compare its bytes to the entry bytes — a length
+// check alone (Buffer.byteLength vs written.length) is trivially equal and
+// proves nothing; only a byte-for-byte read-back proves the write.
+const expected = Buffer.from(ENTRY, "utf8");
+const onDisk = readFileSync(outPath);
+if (!expected.equals(onDisk)) {
+  fail("read-back verification failed: entry.txt on disk differs from the entry");
 }

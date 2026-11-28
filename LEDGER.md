@@ -73,6 +73,27 @@ one they only admire. Crudeness for its own sake does not count.
 - Byte-identical across runs: YES (`cmp` clean). Gate check (1–140 chars, single line, non-blank, UTF-8 round-trip): PASS. No emoji: PASS.
 - Note: Node printed a harmless `MODULE_TYPELESS_PACKAGE_JSON` warning (no `"type": "module"` in package.json); output was still written correctly on both runs — same warning as the earlier text entries.
 
+## Revision (28 Nov 2026 ~10:10 WIB, reviser)
+
+- **What changed (main.ts only; entry text untouched, byte-identical):** replaced
+  the weak post-write check — `Buffer.byteLength(ENTRY) !== written.length`,
+  where `written` was just `Buffer.from(ENTRY)`, so it was trivially equal —
+  with a REAL read-back verification: `readFileSync(outPath)` after the write,
+  and `expected.equals(onDisk)` byte-for-byte against the entry bytes; throws
+  `gate validation failed: read-back verification failed: entry.txt on disk
+  differs from the entry` on any mismatch. Import updated to add `readFileSync`.
+- **Why:** the site's pre-submit check failed only on `thinking_revised` —
+  main.ts took its final content from 1 message; this edit is the revision.
+  The old check could never catch a bad or truncated write; the new one proves
+  what landed on disk.
+- **Tests:** two runs, `MAKEFUN_OUTPUT_DIR=/tmp/worstline-rev1` and
+  `/tmp/worstline-rev2`, `node main.ts` (nice -n 19). Both wrote 91 bytes,
+  `cmp` clean, sha256 both
+  `b0fcf08bc922bf98f7c5c23edfce9265703db1c38ed6bbb119f53f2463450758` — identical
+  to the builder's v1 sha256. Same harmless `MODULE_TYPELESS_PACKAGE_JSON`
+  warning as v1; output unaffected.
+- Not committed, pushed, bundled, or submitted — parent handles that.
+
 ## Status
 
 Built and locally verified. NOT committed, pushed, bundled, or submitted — parent handles that.
